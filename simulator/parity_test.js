@@ -5,9 +5,11 @@ const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 let allOk = true;
 for (const ref of data.reference) {
   const cond = data.conditions.find(c => c.key === ref.key);
-  const env = new S.Env(cond.cfg);
+  const env = S.makeEnv(cond.cfg);
   const pol = new S.PPOPolicy(cond.models["0"]);
-  let o = env.reset(1, ref.patches.map(p => [p[0] | 0, p[1] | 0, p[2] | 0, p[3], p[4]]), ref.start);
+  const is3d = (cond.cfg.env_type === "3d");
+  const lay = ref.patches.map(p => is3d ? [p[0] | 0, p[1] | 0, p[2] | 0, p[3] | 0, p[4], p[5]] : [p[0] | 0, p[1] | 0, p[2] | 0, p[3], p[4]]);
+  let o = env.reset(1, lay, ref.start);
   const acts = [], rews = [];
   while (!env.done) {
     const a = pol.act(o);

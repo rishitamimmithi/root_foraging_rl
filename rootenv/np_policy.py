@@ -105,6 +105,12 @@ class NumpyDQNPolicy:
     def reset(self):
         pass
 
+    def to_json(self):
+        r = lambda a: np.round(a, 6).tolist()  # noqa: E731
+        hid, (Wo, bo) = self.layers[:-1], self.layers[-1]
+        return {"act": "relu", "layers": [{"W": r(W), "b": r(b)} for W, b in hid],
+                "out": {"W": r(Wo), "b": r(bo)}}
+
     def __call__(self, obs):
         h = np.asarray(obs, dtype=np.float64)
         for j, (W, b) in enumerate(self.layers):

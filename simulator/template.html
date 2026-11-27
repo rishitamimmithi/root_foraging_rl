@@ -80,7 +80,7 @@ svg text{font:13px "Instrument Sans",system-ui,sans-serif;fill:var(--mute);paint
 <body>
 <section class="band"><div class="wrap">
   <h1>Root foraging simulator</h1>
-  <p class="lede">A root tip grows through soil with finite nutrient patches. Every growth step costs carbon, so the root must decide how long to stay in a patch and when to stop investing. The PPO agents are the trained networks from this study, running live in your browser.</p>
+  <p class="lede">A root grows through soil with finite nutrient patches. Every growth step costs carbon, so the root must decide how long to stay in a patch and when to stop investing. The PPO agents are the trained networks from this study, running live in your browser.</p>
   <div class="controls">
     <label class="ctl">Experiment condition<select id="cond"></select></label>
     <label class="ctl">Root A<select id="agA"></select></label>
@@ -112,11 +112,20 @@ svg text{font:13px "Instrument Sans",system-ui,sans-serif;fill:var(--mute);paint
     <div class="card"><b>−5% vs −47%</b><span>Drop on unseen soil layouts: trained on random layouts vs one fixed layout with position input (memorisation).</span></div>
   </div>
   <img src="__FIG__" alt="Four panels: PPO patch residence against travel distance, patch richness and growth cost compared with the MVT optimum, and growth steps per episode against cost.">
+  <h2 style="margin-top:32px">Extensions</h2>
+  <div class="grid4">
+    <div class="card"><b>11.0 vs 14.0</b><span>DQN, a different learning method, shows the same MVT pattern (stay vs optimum, base soil).</span></div>
+    <div class="card"><b>8.5 → 12.9</b><span>Steps in a patch as used patches refill faster (p = 0.011).</span></div>
+    <div class="card"><b>98%</b><span>Side roots that start inside nutrient patches, which cover only 17% of the soil.</span></div>
+    <div class="card"><b>−2.0 → −0.6</b><span>Early-leaving bias in 2D vs 3D soil (steps vs MVT optimum; 6 seed-level points).</span></div>
+  </div>
+  <img src="__FIG2__" alt="Four panels: DQN vs PPO residence, residence against resupply rate, where side roots start, and residence minus MVT optimum in 2D and 3D soil.">
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2>How to read the simulator</h2>
   <p class="how">Green intensity is the nutrient left in each patch: it fades as the root takes from the shared pool, so every extra step in a patch earns less (an exponential gain curve). Growing through bare soil earns 0.05 but costs the condition's growth cost, so travel loses reward. The root cannot re-enter its own tissue. A coral ring marks where it left a patch; STOP means it chose to stop investing in growth. The visit table compares each stay with the MVT-optimal stay computed for this condition. For PPO, the bars show the network's probabilities for its four actions at the current step. Same soil number = same layout and start for both roots, so the comparison is fair.</p>
+  <p class="how">In the branching conditions every dot is a side root: yellow if it started inside a patch, coral if it started in bare soil, and the table lists them in order. The 3D conditions show the soil from above: each patch is drawn as its widest slice, and lighter root segments are higher up in the soil.</p>
   <p class="note">Simulator engine and networks verified step-for-step against the Python environment (identical actions in all 12 conditions). Layouts here come from the browser's own random generator, so they differ from the evaluation episodes.</p>
 </div></section>
 
@@ -138,18 +147,50 @@ const COND_INFO = {
   "resource_mult2.0": ["Richness: pool ×2", 21, "Rich patches last longer."],
   gen_random: ["Generalisation: random layouts", null, "4 random patches; agent trained on many random layouts, no position input."],
   gen_fixed_pos: ["Generalisation: fixed layout + position", null, "The old setup: one fixed layout, agent sees its x/y (it memorised this map)."],
+  base_dqn: ["Other learner: DQN on base", 14, "Same base soil, learned by DQN (an off-policy, value-based method) instead of PPO."],
+  "regen_rate0.005": ["Resupply: slow (0.005 per step)", null, "Used patches slowly refill toward their starting level, like diffusion refilling soil."],
+  "regen_rate0.02": ["Resupply: fast (0.02 per step)", null, "Used patches refill faster. Trained roots stay longer in each patch."],
+  "branching_branch_cost0.05": ["Branching: cheap side roots", null, "Up to 6 tips share one 300-step budget. A side root costs 0.05 extra. Watch where side roots start."],
+  "branching_branch_cost0.2": ["Branching: expensive side roots", null, "A side root costs 0.2 extra. Trained roots almost never branch here."],
+  soil3d_lattice_gap3: ["3D soil: gap 3", 8, "26 x 26 x 26 soil, seen from above. Root colour shows depth (lighter = higher)."],
+  soil3d_lattice_gap6: ["3D soil: gap 6", 14, "3D soil with patches further apart, seen from above. Root colour shows depth."],
 };
-const MVT_TUNE = { lattice_gap4:[0,0], base:[0,0], lattice_gap12:[0.05,0], lattice_gap16:[0,0.2], "growth_cost0.0":[0.15,0], "growth_cost0.05":[0.15,0], "growth_cost0.2":[0.05,0.2], "growth_cost0.3":[0.05,0.2], "resource_mult0.5":[0.3,0.2], "resource_mult2.0":[0,0], gen_random:[0.1,0.2], gen_fixed_pos:[0.1,0.2] };
-const AGENTS = [["ppo0","PPO (seed 0)"],["ppo1","PPO (seed 1)"],["ppo2","PPO (seed 2)"],["local_mvt","MVT rule (tuned)"],["gradient","Gradient rule"],["random","Random"]];
-const ACTS = ["Forward","Left","Right","Stop"];
+const GROUPS = [["Main study: distance", ["lattice_gap4", "base", "lattice_gap12", "lattice_gap16"]],
+  ["Main study: growth cost", ["growth_cost0.0", "growth_cost0.05", "growth_cost0.2", "growth_cost0.3"]],
+  ["Main study: patch richness", ["resource_mult0.5", "resource_mult2.0"]],
+  ["Generalisation", ["gen_random", "gen_fixed_pos"]],
+  ["Extensions", ["base_dqn", "regen_rate0.005", "regen_rate0.02", "branching_branch_cost0.05", "branching_branch_cost0.2", "soil3d_lattice_gap3", "soil3d_lattice_gap6"]]];
+const MVT_TUNE = { lattice_gap4:[0,0], base:[0,0], lattice_gap12:[0.05,0], lattice_gap16:[0,0.2], "growth_cost0.0":[0.15,0], "growth_cost0.05":[0.15,0], "growth_cost0.2":[0.05,0.2], "growth_cost0.3":[0.05,0.2], "resource_mult0.5":[0.3,0.2], "resource_mult2.0":[0,0], gen_random:[0.1,0.2], gen_fixed_pos:[0.1,0.2], "regen_rate0.005":[0.1,0], "regen_rate0.02":[0.2,0], base_dqn:[0,0] };
+function agentsFor(cond) {
+  const nm = cond.algo === "dqn" ? "DQN" : "PPO";
+  const learned = Object.keys(cond.models).map(k => ["ppo" + k, `${nm} (seed ${k})`]);
+  const single = (cond.cfg.env_type || "single") === "single";
+  return single ? learned.concat([["local_mvt","MVT rule (tuned)"],["gradient","Gradient rule"],["random","Random"]]) : learned;
+}
+function actsFor(cfg) {
+  const t = cfg.env_type || "single";
+  return t === "branching" ? ["Forward","Left","Right","Stop tip","Branch left","Branch right"]
+       : t === "3d" ? ["Forward","Left","Right","Up","Down","Stop"] : ["Forward","Left","Right","Stop"];
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-$("cond").innerHTML = SIM_DATA.conditions.map(c => `<option value="${esc(c.key)}">${esc((COND_INFO[c.key]||[c.key])[0])}</option>`).join("");
+const have = new Set(SIM_DATA.conditions.map(c => c.key));
+$("cond").innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${esc(g)}">` + ks.filter(k => have.has(k))
+  .map(k => `<option value="${esc(k)}">${esc((COND_INFO[k]||[k])[0])}</option>`).join("") + `</optgroup>`).join("");
 $("cond").value = "base";
-$("agA").innerHTML = AGENTS.map(a => `<option value="${a[0]}">${a[1]}</option>`).join("");
-$("agB").innerHTML = `<option value="none">None</option>` + AGENTS.map(a => `<option value="${a[0]}">${a[1]}</option>`).join("");
+function fillAgents() {
+  const cond = SIM_DATA.conditions.find(c => c.key === $("cond").value), list = agentsFor(cond);
+  const keepA = $("agA").value, keepB = $("agB").value;
+  $("agA").innerHTML = list.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join("");
+  $("agB").innerHTML = `<option value="none">None</option>` + list.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join("");
+  $("agA").value = list.some(a => a[0] === keepA) ? keepA : list[0][0];
+  const defB = list.some(a => a[0] === "local_mvt") ? "local_mvt" : (list[1] ? list[1][0] : "none");
+  $("agB").value = keepB && (keepB === "none" || list.some(a => a[0] === keepB)) ? keepB : defB;
+}
+$("agA").innerHTML = `<option value="ppo0">PPO (seed 0)</option>`; $("agB").innerHTML = `<option value="local_mvt">MVT rule</option>`;
 $("agA").value = "ppo0"; $("agB").value = "local_mvt";
+fillAgents();
 
 let runs = [], timer = null, playing = false;
 
@@ -170,13 +211,16 @@ function setup() {
   const seed = Math.max(1, Math.floor(+$("seed").value || 1));
   const ids = [$("agA").value, $("agB").value].filter(v => v !== "none");
   // both roots share one layout + start
-  const probe = new S.Env(cond.cfg); probe.reset(seed);
-  const layout = probe.patches.map(p => p.slice()), start = [probe.x, probe.y, probe.h];
+  const probe = S.makeEnv(cond.cfg); probe.reset(seed);
+  const layout = probe.patches.map(p => p.slice());
+  const start = probe.is3d ? probe.pos.concat([S.DIRS3.findIndex(d => d.every((v, q) => v === probe.h[q])), S.DIRS3.findIndex(d => d.every((v, q) => v === probe.u[q]))])
+                           : [probe.x, probe.y, probe.h];
+  const list = agentsFor(cond);
   runs = ids.map((id, i) => {
-    const env = new S.Env(cond.cfg), pol = makePolicy(id, cond);
+    const env = S.makeEnv(cond.cfg), pol = makePolicy(id, cond);
     const obs = env.reset(seed, layout.map(p => p.slice()), start.slice());
     pol.reset && pol.reset();
-    return { id, label: AGENTS.find(a => a[0] === id)[1], color: i ? "var(--b)" : "var(--a)", hex: i ? "#e0a23c" : "#3fae5a",
+    return { id, label: (list.find(a => a[0] === id) || [id, id])[1], color: i ? "var(--b)" : "var(--a)", hex: i ? "#e0a23c" : "#3fae5a",
              env, pol, obs, curve: [0], visits: [], cur: null, out: 0, mvt: info[1] };
   });
   $("boxes").className = "boxes" + (runs.length === 1 ? " one" : "");
@@ -198,7 +242,8 @@ function advance(r) {
   const res = r.env.step(a);
   r.obs = res.obs;
   r.curve.push(r.env.totalReward);
-  const grew = res.valid && a !== S.STOP;
+  const grew = res.grew !== undefined ? res.grew : (res.valid && a !== S.STOP);
+  if (r.env.tips) return;  // branching: side roots are tracked by the environment itself
   if (grew) {
     if (res.patch >= 0) {
       if (r.cur && r.cur.patch === res.patch) { r.cur.n++; r.cur.last = res.gain; }
@@ -217,7 +262,7 @@ function advance(r) {
 }
 function closeVisit(r, end) {
   if (!r.cur) return;
-  r.cur.censored = !!end && r.env.patchAt(r.env.x, r.env.y) === r.cur.patch;
+  r.cur.censored = !!end && (r.env.is3d ? r.env.patchAt() : r.env.patchAt(r.env.x, r.env.y)) === r.cur.patch;
   if (!r.cur.censored) r.cur.leaveAt = r.env.path[r.env.path.length - 2] || [r.env.x, r.env.y];
   r.visits.push(r.cur);
   r.cur = null;
@@ -244,6 +289,7 @@ function drawBox(r) {
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const c = W / n, e = r.env, b = e.cfg.background;
   g.fillStyle = "#2a1c12"; g.fillRect(0, 0, W, W);
+  if (e.is3d) { draw3D(g, e, W, c, n, r); return; }
   // soil grain
   g.fillStyle = "rgba(255,240,220,0.035)";
   for (let i = 0; i < n * 3; i++) { const x = (i * 7919) % n, y = (i * 104729) % n; g.fillRect(x * c + c * 0.3, y * c + c * 0.3, c * 0.25, c * 0.25); }
@@ -259,33 +305,69 @@ function drawBox(r) {
     g.fillStyle = "rgba(255,255,255,0.75)";
     if (p[2] * c > 14) g.fillText(Math.round(left * 100) + "%", (p[0] + 0.5) * c, (n - 1 - p[1] + 0.5) * c);
   });
-  // root
-  const path = e.path;
+  // root (one polyline per tip for branching roots)
+  const paths = e.tips ? e.tips.map(t => t.path) : [e.path];
   g.lineCap = "round"; g.lineJoin = "round";
   [[Math.max(2.5, c * 0.75), "rgba(0,0,0,0.45)"], [Math.max(1.6, c * 0.5), "#f4e6c8"]].forEach(([w, col]) => {
-    g.lineWidth = w; g.strokeStyle = col; g.beginPath();
-    path.forEach(([x, y], i) => { const px = (x + 0.5) * c, py = (n - 1 - y + 0.5) * c; i ? g.lineTo(px, py) : g.moveTo(px, py); });
-    g.stroke();
+    g.lineWidth = w; g.strokeStyle = col;
+    paths.forEach(path => { g.beginPath();
+      path.forEach(([x, y], i) => { const px = (x + 0.5) * c, py = (n - 1 - y + 0.5) * c; i ? g.lineTo(px, py) : g.moveTo(px, py); });
+      g.stroke(); });
   });
+  if (e.tips) {
+    e.branches.forEach(bp => { g.fillStyle = bp.inPatch ? "#ffd24a" : "#ff6f59"; g.beginPath(); g.arc((bp.x + 0.5) * c, (n - 1 - bp.y + 0.5) * c, Math.max(3, c * 0.8), 0, 7); g.fill(); });
+    e.tips.forEach((t, i) => { if (!t.alive) return; g.fillStyle = i === e.active && !e.done ? "#ffffff" : "#d9c9ae";
+      g.beginPath(); g.arc((t.x + 0.5) * c, (n - 1 - t.y + 0.5) * c, Math.max(3, c * 0.7), 0, 7); g.fill(); });
+    return;
+  }
   r.visits.filter(v => v.leaveAt).map(v => [v.leaveAt]).forEach(([[x, y]]) => { g.strokeStyle = "#ff6f59"; g.lineWidth = 2; g.beginPath(); g.arc((x + 0.5) * c, (n - 1 - y + 0.5) * c, Math.max(4, c * 1.1), 0, 7); g.stroke(); });
   const tx = (e.x + 0.5) * c, ty = (n - 1 - e.y + 0.5) * c;
   g.fillStyle = e.stopped ? "#ff6f59" : "#fff"; g.beginPath(); g.arc(tx, ty, Math.max(3, c * 0.75), 0, 7); g.fill();
   if (!e.done) { const [dx, dy] = S.HEADINGS[e.h]; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + dx * c * 1.6, ty - dy * c * 1.6); g.stroke(); }
 }
 
+function draw3D(g, e, W, c, n, r) {
+  // top-down view: each patch as a disc (its widest slice), shaded by nutrient left
+  e.patches.forEach((p, k) => {
+    const f = Math.max(0, (e.strength(k) - e.cfg.background) / (1 - e.cfg.background));
+    g.fillStyle = `rgba(${Math.round(60 + 40 * (1 - f))},${Math.round(120 + 90 * f)},${Math.round(60 + 20 * f)},${0.15 + 0.6 * f})`;
+    g.beginPath(); g.arc((p[0] + 0.5) * c, (n - 1 - p[1] + 0.5) * c, (p[3] + 0.5) * c, 0, 7); g.fill();
+  });
+  g.lineCap = "round"; g.lineJoin = "round";
+  const P = e.path;
+  for (let i = 1; i < P.length; i++) {
+    const z = P[i][2] / (n - 1), shade = Math.round(120 + 135 * z);
+    g.strokeStyle = `rgb(${shade},${Math.round(shade * 0.9)},${Math.round(shade * 0.75)})`;
+    g.lineWidth = Math.max(1.6, c * 0.45);
+    g.beginPath(); g.moveTo((P[i - 1][0] + 0.5) * c, (n - 1 - P[i - 1][1] + 0.5) * c); g.lineTo((P[i][0] + 0.5) * c, (n - 1 - P[i][1] + 0.5) * c); g.stroke();
+  }
+  r.visits.filter(v => v.leaveAt).forEach(v => { const [x, y] = v.leaveAt; g.strokeStyle = "#ff6f59"; g.lineWidth = 2; g.beginPath(); g.arc((x + 0.5) * c, (n - 1 - y + 0.5) * c, Math.max(4, c * 0.9), 0, 7); g.stroke(); });
+  g.fillStyle = e.stopped ? "#ff6f59" : "#fff"; g.beginPath(); g.arc((e.pos[0] + 0.5) * c, (n - 1 - e.pos[1] + 0.5) * c, Math.max(3, c * 0.6), 0, 7); g.fill();
+}
+
 function drawAll() {
   runs.forEach((r, i) => {
     drawBox(r);
-    const e = r.env, inP = e.patchAt(e.x, e.y);
+    const e = r.env, inP = e.is3d ? e.patchAt() : e.patchAt(e.x, e.y), ACTS = actsFor(e.cfg);
     const st = $("st" + i);
     st.textContent = e.stopped ? "stopped growing" : e.done ? "horizon reached" : inP >= 0 ? `in patch ${inP + 1}` : "travelling";
     st.className = "status" + (e.stopped ? " stop" : "");
     const items = [["Step", `${e.t}/${e.cfg.horizon}`], ["Reward", e.totalReward.toFixed(2)], ["Uptake", e.totalUptake.toFixed(2)],
-                   ["Growth cost", e.totalCost.toFixed(2)], ["Growth steps", e.nGrowth], ["Patch visits", r.visits.length + (r.cur ? 1 : 0)]];
+                   ["Growth cost", e.totalCost.toFixed(2)], ["Growth steps", e.nGrowth]];
+    if (e.tips) items.push(["Side roots", e.branches.length], ["Live tips", e.nAlive()]);
+    else items.push(["Patch visits", r.visits.length + (r.cur ? 1 : 0)]);
+    if (e.is3d) items.push(["Depth (z)", e.pos[2]]);
     $("rd" + i).innerHTML = items.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
     const pr = r.pol.lastProbs;
     $("pb" + i).innerHTML = pr ? `<div style="margin-bottom:4px;color:var(--mute)">Network's action probabilities</div>` +
-      pr.map((p, j) => `<div class="prow${j === 3 ? " stopr" : ""}"><span>${ACTS[j]}</span><span class="pbar"><i style="width:${(p * 100).toFixed(1)}%"></i></span><em>${(p * 100).toFixed(0)}%</em></div>`).join("") : "";
+      pr.map((p, j) => `<div class="prow${/Stop/.test(ACTS[j]) ? " stopr" : ""}"><span>${ACTS[j]}</span><span class="pbar"><i style="width:${(p * 100).toFixed(1)}%"></i></span><em>${(p * 100).toFixed(0)}%</em></div>`).join("") : "";
+    if (e.tips) {
+      const thead = $("vt" + i).closest("table").querySelector("thead");
+      thead.innerHTML = "<tr><th>Side root</th><th>Step</th><th>Started in</th><th></th><th></th></tr>";
+      $("vt" + i).innerHTML = e.branches.length ? e.branches.map((bp, j) => `<tr><td>${j + 1}</td><td>${bp.t}</td><td>${bp.inPatch ? "a patch" : "bare soil"}</td><td></td><td></td></tr>`).reverse().join("")
+        : `<tr><td colspan="5" style="text-align:left;color:var(--mute)">No side roots yet.</td></tr>`;
+      return;
+    }
     const vis = r.visits.concat(r.cur ? [Object.assign({ live: true }, r.cur)] : []);
     $("vt" + i).innerHTML = vis.length ? vis.map((v, j) => {
       const d = r.mvt && !v.live && !v.censored ? (v.n - r.mvt) : null;
@@ -320,7 +402,8 @@ $("play").addEventListener("click", () => playing ? stop() : play());
 $("stepb").addEventListener("click", () => { stop(); tick(1); });
 $("endb").addEventListener("click", () => { stop(); tick(400); });
 $("newb").addEventListener("click", () => { $("seed").value = 1 + Math.floor(Math.random() * 9999); setup(); });
-["cond", "agA", "agB", "seed"].forEach(id => $(id).addEventListener("change", setup));
+$("cond").addEventListener("change", () => { fillAgents(); setup(); });
+["agA", "agB", "seed"].forEach(id => $(id).addEventListener("change", setup));
 const ro = new ResizeObserver(() => drawAll());
 ro.observe(document.body);
 setup();
