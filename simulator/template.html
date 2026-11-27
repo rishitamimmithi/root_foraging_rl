@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Root Foraging Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab instrument for a research demo, precise and calm
+   IDEA a rhizotron, the glass-fronted soil box botanists use to watch roots grow
+   PICTURE two rhizotrons side by side: dark soil, green nutrient patches that fade as they deplete, a pale root drawn step by step
+   COLOUR soil brown #2a1c12 for the boxes, leaf green for nutrients, root ivory #f4e6c8, coral #ff6f59 for stop/leave events
+   TYPE Instrument Sans 700 + Instrument Sans
+   LAYOUT title + controls row, then the two boxes with live readouts beneath; reward race chart and visit logs; findings band last. Phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14100c);--ink:light-dark(#1b1510,#efe6d8);--mute:light-dark(#6b5e52,#a89a8a);--line:light-dark(#e6ddd2,#33291f);--panel:light-dark(#faf7f2,#1c1611);--soil:#2a1c12;--leaf:#3fae5a;--root:#f4e6c8;--coral:#ff6f59;--a:#3fae5a;--b:#e0a23c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:18px;padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:10px}
+.ctl{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+select,input[type=number]{font:16px "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input[type=number]{width:7.5em}
+input[type=range]{width:140px;accent-color:var(--leaf);height:44px}
+button{font:600 15px "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--leaf) 60%,transparent);outline-offset:2px}
+button.go{background:var(--soil);color:var(--root);border-color:var(--soil)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.boxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.boxes.one{grid-template-columns:minmax(0,1fr)}
+.box{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%}
+.status{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+.status.stop{background:var(--coral);color:#fff}
+.glass{position:relative;aspect-ratio:1;background:var(--soil);border-block:6px solid #4a3426}
+.glass canvas{position:absolute;inset:0;width:100%;height:100%}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px 14px;padding:12px 14px}
+.read div{display:flex;flex-direction:column}
+.read b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.probs{padding:0 14px 12px;font-size:13px}
+.prow{display:grid;grid-template-columns:5.2em minmax(0,1fr) 3.2em;gap:8px;align-items:center;margin:3px 0}
+.pbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--leaf)}
+.prow.stopr .pbar i{background:var(--coral)}
+.prow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.visits{padding:0 14px 14px}
+.scroll{overflow-x:auto;max-height:220px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);position:sticky;top:0;background:var(--panel)}
+.race{margin-top:20px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.fig{position:relative;height:220px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Instrument Sans",system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.find{background:var(--soil);color:var(--root)}
+.find h2{color:#fff}
+.find p{color:#d9c9ae;max-width:75ch}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px;margin:18px 0}
+.card{border-top:3px solid var(--leaf);padding-top:10px}
+.card b{display:block;font-size:30px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+.card span{font-size:14px;color:#d9c9ae}
+.find img{width:100%;max-width:100%;border-radius:8px;background:#fff;display:block}
+.how{font-size:15px;color:var(--mute);max-width:80ch}
+@media(max-width:700px){.boxes{grid-template-columns:minmax(0,1fr)}input[type=range]{width:110px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Root foraging simulator</h1>
+  <p class="lede">A root tip grows through soil with finite nutrient patches. Every growth step costs carbon, so the root must decide how long to stay in a patch and when to stop investing. The PPO agents are the trained networks from this study, running live in your browser.</p>
+  <div class="controls">
+    <label class="ctl">Experiment condition<select id="cond"></select></label>
+    <label class="ctl">Root A<select id="agA"></select></label>
+    <label class="ctl">Root B<select id="agB"></select></label>
+    <label class="ctl">Soil layout #<input id="seed" type="number" min="1" step="1" value="7"></label>
+    <div class="btns">
+      <button id="play" class="go">Play</button>
+      <button id="stepb">Step</button>
+      <button id="endb">Run to end</button>
+      <button id="newb">New soil</button>
+    </div>
+    <label class="ctl">Speed<input id="speed" type="range" min="1" max="100" value="35"></label>
+  </div>
+  <p class="note" id="cnote"></p>
+  <div class="boxes" id="boxes"></div>
+  <div class="race">
+    <div class="boxhead" style="padding:0 0 6px">Cumulative reward over time</div>
+    <div class="fig"><svg id="race"></svg></div>
+  </div>
+</div></section>
+
+<section class="band find"><div class="wrap">
+  <h2>What the trained roots learned</h2>
+  <p>Across 36 trained agents (3 seeds × 12 conditions, 100 held-out episodes each), PPO's patch residence moved the way the Marginal Value Theorem predicts, and it out-earned every hand-written rule in every condition.</p>
+  <div class="grid4">
+    <div class="card"><b>ρ = 0.78</b><span>Patches further apart → longer stays (9.9 → 17.6 steps; MVT optimum 9 → 18). Permutation p = 0.005.</span></div>
+    <div class="card"><b>ρ = 0.95</b><span>Richer patches → longer stays (7.8 → 16.8 steps; MVT 8 → 21). p = 0.002.</span></div>
+    <div class="card"><b>290 → 13</b><span>Growth steps per episode as cost rises from 0.1 to 0.3. Residence stays ≈ 8.5–8.9 steps for cost ≤ 0.1, as MVT predicts.</span></div>
+    <div class="card"><b>−5% vs −47%</b><span>Drop on unseen soil layouts: trained on random layouts vs one fixed layout with position input (memorisation).</span></div>
+  </div>
+  <img src="__FIG__" alt="Four panels: PPO patch residence against travel distance, patch richness and growth cost compared with the MVT optimum, and growth steps per episode against cost.">
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>How to read the simulator</h2>
+  <p class="how">Green intensity is the nutrient left in each patch: it fades as the root takes from the shared pool, so every extra step in a patch earns less (an exponential gain curve). Growing through bare soil earns 0.05 but costs the condition's growth cost, so travel loses reward. The root cannot re-enter its own tissue. A coral ring marks where it left a patch; STOP means it chose to stop investing in growth. The visit table compares each stay with the MVT-optimal stay computed for this condition. For PPO, the bars show the network's probabilities for its four actions at the current step. Same soil number = same layout and start for both roots, so the comparison is fair.</p>
+  <p class="note">Simulator engine and networks verified step-for-step against the Python environment (identical actions in all 12 conditions). Layouts here come from the browser's own random generator, so they differ from the evaluation episodes.</p>
+</div></section>
+
+<script>/*__ENGINE__*/</script>
+<script>const SIM_DATA = /*__DATA__*/;</script>
+<script>
+{
+const S = window.RootSim;
+const COND_INFO = {
+  lattice_gap4: ["Distance: gap 4 cells", 9, "Patches close together."],
+  base: ["Distance: gap 8 cells (base)", 13, "Base condition: gap 8, cost 0.10, pool ×1."],
+  lattice_gap12: ["Distance: gap 12 cells", 17, "Patches further apart."],
+  lattice_gap16: ["Distance: gap 16 cells", 18, "Patches far apart: travel is expensive."],
+  "growth_cost0.0": ["Cost: 0.00 per step", 14, "Growth is free."],
+  "growth_cost0.05": ["Cost: 0.05 per step", 13, "Cheap growth."],
+  "growth_cost0.2": ["Cost: 0.20 per step", 12, "Expensive growth, near break-even."],
+  "growth_cost0.3": ["Cost: 0.30 per step", null, "Foraging does not pay at this cost: the best policy is to stop early."],
+  "resource_mult0.5": ["Richness: pool ×0.5", 8, "Poor patches deplete fast."],
+  "resource_mult2.0": ["Richness: pool ×2", 21, "Rich patches last longer."],
+  gen_random: ["Generalisation: random layouts", null, "4 random patches; agent trained on many random layouts, no position input."],
+  gen_fixed_pos: ["Generalisation: fixed layout + position", null, "The old setup: one fixed layout, agent sees its x/y (it memorised this map)."],
+};
+const MVT_TUNE = { lattice_gap4:[0,0], base:[0,0], lattice_gap12:[0.05,0], lattice_gap16:[0,0.2], "growth_cost0.0":[0.15,0], "growth_cost0.05":[0.15,0], "growth_cost0.2":[0.05,0.2], "growth_cost0.3":[0.05,0.2], "resource_mult0.5":[0.3,0.2], "resource_mult2.0":[0,0], gen_random:[0.1,0.2], gen_fixed_pos:[0.1,0.2] };
+const AGENTS = [["ppo0","PPO (seed 0)"],["ppo1","PPO (seed 1)"],["ppo2","PPO (seed 2)"],["local_mvt","MVT rule (tuned)"],["gradient","Gradient rule"],["random","Random"]];
+const ACTS = ["Forward","Left","Right","Stop"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("cond").innerHTML = SIM_DATA.conditions.map(c => `<option value="${esc(c.key)}">${esc((COND_INFO[c.key]||[c.key])[0])}</option>`).join("");
+$("cond").value = "base";
+$("agA").innerHTML = AGENTS.map(a => `<option value="${a[0]}">${a[1]}</option>`).join("");
+$("agB").innerHTML = `<option value="none">None</option>` + AGENTS.map(a => `<option value="${a[0]}">${a[1]}</option>`).join("");
+$("agA").value = "ppo0"; $("agB").value = "local_mvt";
+
+let runs = [], timer = null, playing = false;
+
+function makePolicy(id, cond) {
+  if (id.startsWith("ppo")) return new S.PPOPolicy(cond.models[id.slice(3)]);
+  if (id === "random") return new S.RandomPolicy(+$("seed").value + 11);
+  if (id === "gradient") return new S.GradientPolicy(3);
+  const t = MVT_TUNE[cond.key] || [0.1, 0];
+  return new S.LocalMVTPolicy(t[0], cond.cfg.background, cond.cfg.uptake_rate, t[1], 5);
+}
+
+function setup() {
+  stop();
+  const cond = SIM_DATA.conditions.find(c => c.key === $("cond").value);
+  const info = COND_INFO[cond.key] || [cond.key, null, ""];
+  const mvt = info[1] ? `MVT-optimal stay ≈ ${info[1]} growth steps.` : "";
+  $("cnote").textContent = `${info[2]} Growth cost ${cond.cfg.growth_cost}, horizon ${cond.cfg.horizon} steps. ${mvt}`;
+  const seed = Math.max(1, Math.floor(+$("seed").value || 1));
+  const ids = [$("agA").value, $("agB").value].filter(v => v !== "none");
+  // both roots share one layout + start
+  const probe = new S.Env(cond.cfg); probe.reset(seed);
+  const layout = probe.patches.map(p => p.slice()), start = [probe.x, probe.y, probe.h];
+  runs = ids.map((id, i) => {
+    const env = new S.Env(cond.cfg), pol = makePolicy(id, cond);
+    const obs = env.reset(seed, layout.map(p => p.slice()), start.slice());
+    pol.reset && pol.reset();
+    return { id, label: AGENTS.find(a => a[0] === id)[1], color: i ? "var(--b)" : "var(--a)", hex: i ? "#e0a23c" : "#3fae5a",
+             env, pol, obs, curve: [0], visits: [], cur: null, out: 0, mvt: info[1] };
+  });
+  $("boxes").className = "boxes" + (runs.length === 1 ? " one" : "");
+  $("boxes").innerHTML = runs.map((r, i) => `
+    <div class="box">
+      <div class="boxhead"><span class="tag"><span class="dot" style="background:${r.hex}"></span>${i ? "B" : "A"} · ${esc(r.label)}</span><span class="status" id="st${i}">growing</span></div>
+      <div class="glass"><canvas id="cv${i}"></canvas></div>
+      <div class="read" id="rd${i}"></div>
+      <div class="probs" id="pb${i}"></div>
+      <div class="visits"><div class="scroll"><table><thead><tr><th>Visit</th><th>Patch</th><th>Stay</th><th>Last gain</th><th>vs MVT</th></tr></thead><tbody id="vt${i}"></tbody></table></div></div>
+    </div>`).join("");
+  runs.forEach((r, i) => { r.cv = $("cv" + i); });
+  drawAll();
+}
+
+function advance(r) {
+  if (r.env.done) return;
+  const a = r.pol.act(r.obs);
+  const res = r.env.step(a);
+  r.obs = res.obs;
+  r.curve.push(r.env.totalReward);
+  const grew = res.valid && a !== S.STOP;
+  if (grew) {
+    if (res.patch >= 0) {
+      if (r.cur && r.cur.patch === res.patch) { r.cur.n++; r.cur.last = res.gain; }
+      else {
+        // same rule as analysis/visits.py: a brief excursion (<= 2 growth steps) out of
+        // and back into the same patch counts as one visit
+        const prev = r.visits[r.visits.length - 1];
+        if (!r.cur && prev && prev.patch === res.patch && r.out <= 2 && !prev.censored) {
+          r.cur = r.visits.pop(); r.cur.n++; r.cur.last = res.gain;
+        } else { closeVisit(r); r.cur = { patch: res.patch, n: 1, last: res.gain }; }
+      }
+      r.out = 0;
+    } else { closeVisit(r); r.out++; }
+  }
+  if (r.env.done) closeVisit(r, true);
+}
+function closeVisit(r, end) {
+  if (!r.cur) return;
+  r.cur.censored = !!end && r.env.patchAt(r.env.x, r.env.y) === r.cur.patch;
+  if (!r.cur.censored) r.cur.leaveAt = r.env.path[r.env.path.length - 2] || [r.env.x, r.env.y];
+  r.visits.push(r.cur);
+  r.cur = null;
+  r.out = 0;
+}
+
+function tick(k) {
+  for (let s = 0; s < k; s++) runs.forEach(advance);
+  drawAll();
+  if (runs.every(r => r.env.done)) stop();
+}
+function loop() {
+  const v = +$("speed").value, perFrame = v > 60 ? Math.round((v - 55) / 5) : 1, delay = v > 60 ? 16 : Math.round(600 / v);
+  tick(perFrame);
+  if (playing) timer = setTimeout(loop, delay);
+}
+function play() { if (runs.every(r => r.env.done)) setup(); playing = true; $("play").textContent = "Pause"; loop(); }
+function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
+
+function drawBox(r) {
+  const cv = r.cv, rect = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const W = Math.max(50, rect.width), n = r.env.cfg.size;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = W / n, e = r.env, b = e.cfg.background;
+  g.fillStyle = "#2a1c12"; g.fillRect(0, 0, W, W);
+  // soil grain
+  g.fillStyle = "rgba(255,240,220,0.035)";
+  for (let i = 0; i < n * 3; i++) { const x = (i * 7919) % n, y = (i * 104729) % n; g.fillRect(x * c + c * 0.3, y * c + c * 0.3, c * 0.25, c * 0.25); }
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    const k = e.pid[x * n + y]; if (k < 0) continue;
+    const s = e.strength(k), f = Math.max(0, (s - b) / (1 - b));
+    g.fillStyle = `rgba(${Math.round(60 + 40 * (1 - f))},${Math.round(120 + 90 * f)},${Math.round(60 + 20 * f)},${0.18 + 0.82 * f})`;
+    g.fillRect(x * c, (n - 1 - y) * c, c + 0.5, c + 0.5);
+  }
+  g.font = `600 ${Math.max(10, c * 1.6)}px Instrument Sans, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  e.patches.forEach((p, k) => {
+    const left = e.R[k] / e.R0[k];
+    g.fillStyle = "rgba(255,255,255,0.75)";
+    if (p[2] * c > 14) g.fillText(Math.round(left * 100) + "%", (p[0] + 0.5) * c, (n - 1 - p[1] + 0.5) * c);
+  });
+  // root
+  const path = e.path;
+  g.lineCap = "round"; g.lineJoin = "round";
+  [[Math.max(2.5, c * 0.75), "rgba(0,0,0,0.45)"], [Math.max(1.6, c * 0.5), "#f4e6c8"]].forEach(([w, col]) => {
+    g.lineWidth = w; g.strokeStyle = col; g.beginPath();
+    path.forEach(([x, y], i) => { const px = (x + 0.5) * c, py = (n - 1 - y + 0.5) * c; i ? g.lineTo(px, py) : g.moveTo(px, py); });
+    g.stroke();
+  });
+  r.visits.filter(v => v.leaveAt).map(v => [v.leaveAt]).forEach(([[x, y]]) => { g.strokeStyle = "#ff6f59"; g.lineWidth = 2; g.beginPath(); g.arc((x + 0.5) * c, (n - 1 - y + 0.5) * c, Math.max(4, c * 1.1), 0, 7); g.stroke(); });
+  const tx = (e.x + 0.5) * c, ty = (n - 1 - e.y + 0.5) * c;
+  g.fillStyle = e.stopped ? "#ff6f59" : "#fff"; g.beginPath(); g.arc(tx, ty, Math.max(3, c * 0.75), 0, 7); g.fill();
+  if (!e.done) { const [dx, dy] = S.HEADINGS[e.h]; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + dx * c * 1.6, ty - dy * c * 1.6); g.stroke(); }
+}
+
+function drawAll() {
+  runs.forEach((r, i) => {
+    drawBox(r);
+    const e = r.env, inP = e.patchAt(e.x, e.y);
+    const st = $("st" + i);
+    st.textContent = e.stopped ? "stopped growing" : e.done ? "horizon reached" : inP >= 0 ? `in patch ${inP + 1}` : "travelling";
+    st.className = "status" + (e.stopped ? " stop" : "");
+    const items = [["Step", `${e.t}/${e.cfg.horizon}`], ["Reward", e.totalReward.toFixed(2)], ["Uptake", e.totalUptake.toFixed(2)],
+                   ["Growth cost", e.totalCost.toFixed(2)], ["Growth steps", e.nGrowth], ["Patch visits", r.visits.length + (r.cur ? 1 : 0)]];
+    $("rd" + i).innerHTML = items.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join("");
+    const pr = r.pol.lastProbs;
+    $("pb" + i).innerHTML = pr ? `<div style="margin-bottom:4px;color:var(--mute)">Network's action probabilities</div>` +
+      pr.map((p, j) => `<div class="prow${j === 3 ? " stopr" : ""}"><span>${ACTS[j]}</span><span class="pbar"><i style="width:${(p * 100).toFixed(1)}%"></i></span><em>${(p * 100).toFixed(0)}%</em></div>`).join("") : "";
+    const vis = r.visits.concat(r.cur ? [Object.assign({ live: true }, r.cur)] : []);
+    $("vt" + i).innerHTML = vis.length ? vis.map((v, j) => {
+      const d = r.mvt && !v.live && !v.censored ? (v.n - r.mvt) : null;
+      const cmp = v.live ? "staying…" : v.censored ? "cut off" : d === null ? "–" : (d === 0 ? "= MVT" : (d > 0 ? `+${d}` : d));
+      return `<tr><td>${j + 1}</td><td>${v.patch + 1}</td><td>${v.n}</td><td>${v.last.toFixed(3)}</td><td>${cmp}</td></tr>`;
+    }).reverse().join("") : `<tr><td colspan="5" style="text-align:left;color:var(--mute)">No patch visited yet.</td></tr>`;
+  });
+  drawRace();
+}
+
+function drawRace() {
+  const s = $("race"), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !runs.length) return;
+  const m = { l: 44, r: 90, t: 10, b: 28 }, T = runs[0].env.cfg.horizon;
+  const all = runs.flatMap(r => r.curve), lo = Math.min(0, ...all), hi = Math.max(1, ...all);
+  const X = t => m.l + (W - m.l - m.r) * t / T, Y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo || 1));
+  let out = `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" opacity=".25"/>`;
+  const ticks = W < 520 ? [0, T] : [0, T / 4, T / 2, 3 * T / 4, T];
+  out += ticks.map(t => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${Math.round(t)}</text>`).join("");
+  out += [lo, hi].map(v => `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(0)}</text>`).join("");
+  runs.forEach(r => {
+    const pts = r.curve.map((v, t) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+    const lt = r.curve.length - 1, lv = r.curve[lt];
+    out += `<polyline points="${pts}" fill="none" stroke="${r.hex}" stroke-width="2.5"/>`;
+    out += `<text x="${X(lt) + 6}" y="${Y(lv) + 4}" style="fill:${r.hex};font-weight:600">${lv.toFixed(1)}</text>`;
+  });
+  out += `<text x="${(W - m.r + m.l) / 2}" y="${H - 8}" text-anchor="middle" opacity="0">step</text>`;
+  s.innerHTML = out;
+}
+
+$("play").addEventListener("click", () => playing ? stop() : play());
+$("stepb").addEventListener("click", () => { stop(); tick(1); });
+$("endb").addEventListener("click", () => { stop(); tick(400); });
+$("newb").addEventListener("click", () => { $("seed").value = 1 + Math.floor(Math.random() * 9999); setup(); });
+["cond", "agA", "agB", "seed"].forEach(id => $(id).addEventListener("change", setup));
+const ro = new ResizeObserver(() => drawAll());
+ro.observe(document.body);
+setup();
+tick(60);
+}
+</script>
+</body>
+</html>

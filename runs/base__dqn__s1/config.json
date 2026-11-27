@@ -1,0 +1,23 @@
+{
+  "run": "base__dqn__s1",
+  "env": {
+    "size": 60,
+    "horizon": 300,
+    "background": 0.05,
+    "uptake_rate": 1.0,
+    "growth_cost": 0.1,
+    "resource_mult": 1.0,
+    "layout": "lattice",
+    "lattice_gap": 8,
+    "lattice_radius": 4,
+    "lattice_strength": 0.8,
+    "lattice_resource": 8.0,
+    "include_position": false,
+    "regen_rate": 0.0,
+    "env_type": "single"
+  },
+  "algo": "dqn",
+  "seed": 1,
+  "timesteps": 1000000,
+  "minutes": 63.56384945313136
+}

@@ -1,0 +1,10 @@
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+# smoke tests, logs
+runs_smoke/
+logs/
+# unfinished LSTM runs (dropped)
+runs/*recurrent*/
+runs/gen_random_lstm*/

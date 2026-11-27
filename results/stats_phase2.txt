@@ -1,0 +1,33 @@
+[A. learners on base condition (mean, SD over seeds)]
+          res  res_sd     mvt  reward  reward_sd  n
+agent                                              
+ppo     8.538   0.443  13.333  36.186      2.986  3
+dqn    11.000   1.061  14.000  26.914      1.198  3
+
+[B. nutrient resupply]
+          res  res_sd  revisit  reward
+regen                                 
+0.000   8.538   0.443    0.371  36.186
+0.005   9.157   0.798    0.360  42.164
+0.020  12.862   1.499    0.366  45.990
+  Spearman rho(regen, residence) = 0.84, p = 0.0112
+
+[C. branching (mean over seeds)]
+             seed  reward  branches_per_ep  tips_max  branch_in_patch  growth_in_patch  patch_area  proliferation_index  branch_bias
+branch_cost                                                                                                                         
+0.05          1.0  32.953            5.620     6.620            0.977            0.450       0.166                2.708        2.171
+0.20          1.0  37.948            0.003     1.003            1.000            0.426       0.166                2.565        2.301
+
+[D. 2D vs 3D soil]
+            res     mvt     tau    dev  reward
+dim gap                                       
+2d  4     9.925   9.000   4.833  0.925  76.752
+    8     8.538  13.333  12.008 -4.795  36.186
+    12   13.615  17.000  20.472 -3.385  23.778
+    16   17.635  18.333  24.663 -0.698  16.090
+3d  3    10.126   8.333   4.431  1.792  66.058
+    6    11.284  14.333  14.218 -3.050  15.602
+    9    17.047  13.000  12.415  4.047   4.179
+  2d (converged only): mean (residence - MVT) = -1.99 steps, mean |dev| = 2.47, n = 12
+  3d (converged only): mean (residence - MVT) = -0.63 steps, mean |dev| = 2.42, n = 6
+  3D (converged) Spearman rho(gap, residence) = 0.88, p = 0.1012

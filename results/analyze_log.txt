@@ -1,0 +1,120 @@
+                     cond   split     agent  n_units  reward  reward_ci  stop_rate  growth_steps  residence  travel  marg_le_avg
+                     base   train    random        1   -0.00        NaN       1.00          2.32       2.00     NaN         0.00
+                     base   train  gradient        1   20.63        NaN       0.00        292.30       7.17   17.30         0.15
+                     base   train local_mvt        1   21.67        NaN       0.00        283.37      11.10   17.68         0.39
+                     base   train       ppo        3   36.19       3.38       0.01        292.19       8.54   12.01         0.21
+                     base   train       NaN        3   26.91       1.36       0.00        227.09      11.00   13.31         0.36
+branching_branch_cost0.05   train       ppo        3   32.95       3.71       0.81        262.55       7.92   11.85         0.33
+ branching_branch_cost0.2   train       ppo        3   37.95       2.31       0.00        291.61       9.16   12.05         0.25
+            gen_fixed_pos heldout    random        1   -0.10        NaN       1.00          2.95        NaN     NaN          NaN
+            gen_fixed_pos heldout  gradient        1    2.32        NaN       0.00        274.50       8.33   33.81         0.14
+            gen_fixed_pos heldout local_mvt        1    5.13        NaN       1.00        228.76      10.13   29.80         0.21
+            gen_fixed_pos heldout       ppo        3    8.80       0.15       0.98         98.32       9.34   12.89         0.23
+            gen_fixed_pos   train    random        1   -0.03        NaN       1.00          2.35       2.50     NaN         0.00
+            gen_fixed_pos   train  gradient        1    1.66        NaN       0.00        269.69      11.41   45.76         0.15
+            gen_fixed_pos   train local_mvt        1    5.05        NaN       1.00        236.12      13.46   34.52         0.42
+            gen_fixed_pos   train       ppo        3   16.50       0.34       1.00        102.09      15.66    8.48         0.83
+               gen_random heldout    random        1   -0.10        NaN       1.00          2.95        NaN     NaN          NaN
+               gen_random heldout  gradient        1    2.55        NaN       0.00        275.53       8.43   33.17         0.15
+               gen_random heldout local_mvt        1    5.07        NaN       1.00        229.09      10.48   30.64         0.22
+               gen_random heldout       ppo        3   12.07       0.98       0.99        140.87      13.55   15.02         0.53
+               gen_random   train    random        1   -0.06        NaN       1.00          2.31       2.00     NaN         0.00
+               gen_random   train  gradient        1    3.20        NaN       0.00        274.97       9.42   34.63         0.16
+               gen_random   train local_mvt        1    5.42        NaN       1.00        227.95      11.38   32.45         0.21
+               gen_random   train       ppo        3   12.72       0.76       0.99        141.65      13.74   14.26         0.53
+          gen_random_lstm heldout    random        1   -0.10        NaN       1.00          2.95        NaN     NaN          NaN
+          gen_random_lstm heldout  gradient        1    2.55        NaN       0.00        275.53       8.43   33.17         0.15
+          gen_random_lstm heldout local_mvt        1    5.07        NaN       1.00        229.09      10.48   30.64         0.22
+          gen_random_lstm   train    random        1   -0.06        NaN       1.00          2.31       2.00     NaN         0.00
+          gen_random_lstm   train  gradient        1    3.20        NaN       0.00        274.97       9.42   34.63         0.16
+          gen_random_lstm   train local_mvt        1    5.42        NaN       1.00        227.95      11.38   32.45         0.21
+           growth_cost0.0   train    random        1    0.23        NaN       1.00          2.32       2.00     NaN         0.00
+           growth_cost0.0   train  gradient        1   49.86        NaN       0.00        292.30       7.17   17.30         0.15
+           growth_cost0.0   train local_mvt        1   50.77        NaN       0.00        282.84      10.98   17.58         0.36
+           growth_cost0.0   train       ppo        3   65.92       2.52       0.00        290.59       8.70   12.69         0.17
+          growth_cost0.05   train    random        1    0.11        NaN       1.00          2.32       2.00     NaN         0.00
+          growth_cost0.05   train  gradient        1   35.25        NaN       0.00        292.30       7.17   17.30         0.15
+          growth_cost0.05   train local_mvt        1   36.63        NaN       0.00        282.84      10.98   17.58         0.36
+          growth_cost0.05   train       ppo        3   51.35       1.79       0.00        288.59       8.87   12.29         0.20
+           growth_cost0.2   train    random        1   -0.23        NaN       1.00          2.32       2.00     NaN         0.00
+           growth_cost0.2   train  gradient        1   -8.60        NaN       0.00        292.30       7.17   17.30         0.15
+           growth_cost0.2   train local_mvt        1   -3.68        NaN       1.00        233.11      11.73   16.76         0.38
+           growth_cost0.2   train       ppo        3    8.10       5.60       0.88        103.71      10.74   11.06         0.43
+           growth_cost0.3   train    random        1   -0.47        NaN       1.00          2.32       2.00     NaN         0.00
+           growth_cost0.3   train  gradient        1  -37.83        NaN       0.00        292.30       7.17   17.30         0.15
+           growth_cost0.3   train local_mvt        1  -26.99        NaN       1.00        233.11      11.73   16.76         0.38
+           growth_cost0.3   train       ppo        3    1.60       0.02       0.80         13.03        NaN     NaN          NaN
+            lattice_gap12   train    random        1   -0.09        NaN       1.00          2.35        NaN     NaN          NaN
+            lattice_gap12   train  gradient        1    9.12        NaN       0.00        291.94       7.31   26.95         0.10
+            lattice_gap12   train local_mvt        1   13.23        NaN       0.00        285.80      11.50   24.73         0.34
+            lattice_gap12   train       ppo        3   23.78       3.02       0.16        269.07      13.61   20.47         0.48
+            lattice_gap16   train    random        1   -0.12        NaN       1.00          2.32        NaN     NaN          NaN
+            lattice_gap16   train  gradient        1    3.51        NaN       0.00        292.31       7.36   33.56         0.06
+            lattice_gap16   train local_mvt        1    6.22        NaN       1.00        236.48      11.82   29.02         0.25
+            lattice_gap16   train       ppo        3   16.09       1.31       0.99        195.54      17.64   24.66         0.77
+             lattice_gap4   train    random        1    0.19        NaN       1.00          2.35       4.25     NaN         0.00
+             lattice_gap4   train  gradient        1   45.48        NaN       0.00        289.30       8.03    8.59         0.27
+             lattice_gap4   train local_mvt        1   42.39        NaN       0.00        284.35      13.18    9.09         0.53
+             lattice_gap4   train       ppo        3   76.75       2.13       0.00        296.69       9.92    4.83         0.48
+          regen_rate0.005   train    random        1   -0.00        NaN       1.00          2.32       2.00     NaN         0.00
+          regen_rate0.005   train  gradient        1   24.12        NaN       0.00        292.30       7.17   17.30         0.07
+          regen_rate0.005   train local_mvt        1   24.83        NaN       0.00        281.92      11.02   17.44         0.25
+          regen_rate0.005   train       ppo        3   42.16       3.80       0.00        286.73       9.16   11.40         0.10
+           regen_rate0.02   train    random        1   -0.00        NaN       1.00          2.32       2.00     NaN         0.00
+           regen_rate0.02   train  gradient        1   27.85        NaN       0.00        292.30       7.17   17.30         0.03
+           regen_rate0.02   train local_mvt        1   29.99        NaN       0.00        281.26      11.44   17.39         0.12
+           regen_rate0.02   train       ppo        3   45.99       3.97       0.00        273.92      12.86   11.50         0.28
+         resource_mult0.5   train    random        1   -0.01        NaN       1.00          2.32       2.00     NaN         0.00
+         resource_mult0.5   train  gradient        1    9.46        NaN       0.00        292.30       7.17   17.30         0.31
+         resource_mult0.5   train local_mvt        1    9.56        NaN       1.00        233.38       6.82   17.53         0.26
+         resource_mult0.5   train       ppo        3   21.50       0.58       0.85        254.01       7.76   12.63         0.39
+         resource_mult2.0   train    random        1    0.00        NaN       1.00          2.32       2.00     NaN         0.00
+         resource_mult2.0   train  gradient        1   30.44        NaN       0.00        292.30       7.17   17.30         0.02
+         resource_mult2.0   train local_mvt        1   35.86        NaN       0.00        283.37      11.10   17.68         0.09
+         resource_mult2.0   train       ppo        3   61.20       3.75       0.02        280.56      16.82   12.70         0.39
+      soil3d_lattice_gap3   train       ppo        3   66.06       0.96       0.00        297.12      10.13    4.43         0.48
+      soil3d_lattice_gap6   train       ppo        3   15.60       4.06       0.32        257.06      11.28   14.22         0.56
+      soil3d_lattice_gap9   train       ppo        3    4.18       1.43       0.98         66.04      17.05   12.41         0.79
+
+                     cond     agent  tau_observed  residence  residence_ci  n_star_rate  n_star_discounted
+                     base  gradient         17.30       7.17           NaN           14                 16
+                     base local_mvt         17.68      11.10           NaN           15                 15
+                     base       ppo         12.01       8.54          0.50           12                 13
+                     base       NaN         13.31      11.00          1.20           13                 14
+branching_branch_cost0.05       ppo         11.85       7.92          1.09           12                 13
+ branching_branch_cost0.2       ppo         12.05       9.16          0.40           12                 13
+           growth_cost0.0  gradient         17.30       7.17           NaN           14                 16
+           growth_cost0.0 local_mvt         17.58      10.98           NaN           15                 16
+           growth_cost0.0       ppo         12.69       8.70          0.92           13                 14
+          growth_cost0.05  gradient         17.30       7.17           NaN           14                 16
+          growth_cost0.05 local_mvt         17.58      10.98           NaN           15                 16
+          growth_cost0.05       ppo         12.29       8.87          0.08           12                 13
+           growth_cost0.2  gradient         17.30       7.17           NaN           14                 15
+           growth_cost0.2 local_mvt         16.76      11.73           NaN           14                 15
+           growth_cost0.2       ppo         11.06      10.74          2.49           12                 12
+           growth_cost0.3  gradient         17.30       7.17           NaN           14                  1
+           growth_cost0.3 local_mvt         16.76      11.73           NaN           14                  1
+            lattice_gap12  gradient         26.95       7.31           NaN           17                 17
+            lattice_gap12 local_mvt         24.73      11.50           NaN           17                 18
+            lattice_gap12       ppo         20.47      13.61          1.76           15                 17
+            lattice_gap16  gradient         33.56       7.36           NaN           18                 21
+            lattice_gap16 local_mvt         29.02      11.82           NaN           17                 20
+            lattice_gap16       ppo         24.66      17.64          0.47           17                 18
+             lattice_gap4  gradient          8.59       8.03           NaN           11                 11
+             lattice_gap4 local_mvt          9.09      13.18           NaN           11                 11
+             lattice_gap4       ppo          4.83       9.92          0.20            9                  9
+          regen_rate0.005  gradient         17.30       7.17           NaN           14                 16
+          regen_rate0.005 local_mvt         17.44      11.02           NaN           14                 16
+          regen_rate0.005       ppo         11.40       9.16          0.90           12                 12
+           regen_rate0.02  gradient         17.30       7.17           NaN           14                 16
+           regen_rate0.02 local_mvt         17.39      11.44           NaN           14                 16
+           regen_rate0.02       ppo         11.50      12.86          1.70           12                 12
+         resource_mult0.5  gradient         17.30       7.17           NaN            9                 10
+         resource_mult0.5 local_mvt         17.53       6.82           NaN            9                  9
+         resource_mult0.5       ppo         12.63       7.76          0.26            8                  8
+         resource_mult2.0  gradient         17.30       7.17           NaN           22                 26
+         resource_mult2.0 local_mvt         17.68      11.10           NaN           22                 25
+         resource_mult2.0       ppo         12.70      16.82          1.59           20                 21
+      soil3d_lattice_gap3       ppo          4.43      10.13          0.30            8                  8
+      soil3d_lattice_gap6       ppo         14.22      11.28          0.76           13                 14
+      soil3d_lattice_gap9       ppo         12.41      17.05          0.15           12                 13
